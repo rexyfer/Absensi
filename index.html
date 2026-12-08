@@ -172,6 +172,8 @@ const fmtTgl=t=>{const [y,m,d]=t.split('-');const w=HARI[new Date(+y,+m-1,+d).ge
 const GAJI=[6000000,4500000];
 const ava=n=>`<span class="ava" aria-hidden="true">${esc((String(n).trim()[0]||'?').toUpperCase())}</span>`;
 const JENIS={prai:{t:'PRAI',n:250000},libur:{t:'LIBUR',n:200000}};
+// potongan prai: karyawan bergaji 4.500.000 dipotong 200.000, lainnya 250.000
+const nom=(k,e)=>k==='prai'&&e&&+e.gaji===4500000?200000:JENIS[k].n;
 
 let db=null,emps=[],recs={};const subs={};
 let today=ymd(new Date()),tgl=today;
@@ -238,7 +240,8 @@ async function setMasuk(e,on){
 async function setJenis(e,k){
   const id=rid(e.id,tgl),r=recOf(e.id,tgl);
   if(jenis(r)===k){if(await del('absen',id))toast(JENIS[k].t+' dibatalkan');return}
-  if(await put('absen',id,{...base(e),status:k,potongan:JENIS[k].n}))toast(e.nama+': '+JENIS[k].t+' − '+rp(JENIS[k].n));
+  const n=nom(k,e);
+  if(await put('absen',id,{...base(e),status:k,potongan:n}))toast(e.nama+': '+JENIS[k].t+' − '+rp(n));
 }
 async function setTelat(e,v){
   const r=recOf(e.id,tgl);if(jenis(r)!=='masuk')return;const n=num(v);
@@ -282,7 +285,7 @@ function renderAbsen(){
     const body=j==='masuk'
       ?`<label>Potongan<input class="tl" data-id="${id}" inputmode="numeric" autocomplete="off" placeholder="0" value="${p?esc(p.toLocaleString('id-ID')):''}"></label>`
       :`<div class="or">${JENIS[j]?'ganti pilihan:':'atau jika tidak masuk:'}</div><div class="opts">${Object.entries(JENIS).filter(([k])=>k!=='libur').map(([k,v])=>
-         `<button type="button" class="opt ${j===k?'sel':''}" data-a="${k}" data-id="${id}" aria-pressed="${j===k}">${v.t}<small>− ${esc(rp(v.n))}</small></button>`).join('')}</div>`;
+         `<button type="button" class="opt ${j===k?'sel':''}" data-a="${k}" data-id="${id}" aria-pressed="${j===k}">${v.t}<small>− ${esc(rp(nom(k,e)))}</small></button>`).join('')}</div>`;
     return `<div class="emp"><div class="hd"><div class="who">${ava(e.nama)}<div class="nm">${esc(e.nama)}</div></div><div data-tag="${id}">${tagHtml(r)}</div></div>
       ${JENIS[j]
         ?`<label class="ck off"><input type="checkbox" data-a="batal" data-id="${id}" checked>${JENIS[j].t}<small>ketuk untuk batal</small></label>`
