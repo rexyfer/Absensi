@@ -110,7 +110,7 @@ th:first-child,td:first-child{text-align:left}
   <section class="band" id="v-absen">
     <div class="datebar"><label>Tanggal absen<input type="date" id="tgl"></label>
       <button class="btn sm" id="kini" type="button">Hari ini</button></div>
-    <button class="opt allib" id="liburSemua" type="button">LIBUR SEMUA<small>dipotong Rp 200.000 (gaji 6 jt) / Rp 150.000 (gaji 4,5 jt)</small></button>
+    <button class="opt allib" id="liburSemua" type="button">LIBUR SEMUA</button>
     <div class="list" id="todayList"></div>
   </section>
 
@@ -261,7 +261,7 @@ async function liburSemua(){
 function renderLibur(){
   const semua=emps.length&&emps.every(e=>jenis(recOf(e.id,tgl))==='libur'),b=$('liburSemua');
   b.classList.toggle('sel',!!semua);b.setAttribute('aria-pressed',!!semua);
-  b.innerHTML=semua?'SEMUA LIBUR<small>ketuk untuk membatalkan libur semua</small>':'LIBUR SEMUA<small>dipotong Rp 200.000 (gaji 6 jt) / Rp 150.000 (gaji 4,5 jt)</small>';
+  b.innerHTML=semua?'SEMUA LIBUR':'LIBUR SEMUA';
 }
 
 /* ---- tampilan ---- */
