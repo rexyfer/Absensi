@@ -110,7 +110,7 @@ th:first-child,td:first-child{text-align:left}
   <section class="band" id="v-absen">
     <div class="datebar"><label>Tanggal absen<input type="date" id="tgl"></label>
       <button class="btn sm" id="kini" type="button">Hari ini</button></div>
-    <button class="opt allib" id="liburSemua" type="button">LIBUR SEMUA<small>semua karyawan dipotong Rp 200.000</small></button>
+    <button class="opt allib" id="liburSemua" type="button">LIBUR SEMUA<small>dipotong Rp 200.000 (gaji 6 jt) / Rp 150.000 (gaji 4,5 jt)</small></button>
     <div class="list" id="todayList"></div>
   </section>
 
@@ -172,8 +172,8 @@ const fmtTgl=t=>{const [y,m,d]=t.split('-');const w=HARI[new Date(+y,+m-1,+d).ge
 const GAJI=[6000000,4500000];
 const ava=n=>`<span class="ava" aria-hidden="true">${esc((String(n).trim()[0]||'?').toUpperCase())}</span>`;
 const JENIS={prai:{t:'PRAI',n:250000},libur:{t:'LIBUR',n:200000}};
-// potongan prai: karyawan bergaji 4.500.000 dipotong 200.000, lainnya 250.000
-const nom=(k,e)=>k==='prai'&&e&&+e.gaji===4500000?200000:JENIS[k].n;
+// karyawan bergaji 4.500.000: prai 200.000, libur 150.000; lainnya prai 250.000, libur 200.000
+const nom=(k,e)=>e&&+e.gaji===4500000?(k==='prai'?200000:150000):JENIS[k].n;
 
 let db=null,emps=[],recs={};const subs={};
 let today=ymd(new Date()),tgl=today;
@@ -254,14 +254,14 @@ async function liburSemua(){
   const semua=emps.every(e=>jenis(recOf(e.id,tgl))==='libur');
   const b=$('liburSemua');b.disabled=true;
   const hasil=await Promise.all(emps.map(e=>{const id=rid(e.id,tgl);
-    return semua?del('absen',id):put('absen',id,{...base(e),status:'libur',potongan:JENIS.libur.n})}));
+    return semua?del('absen',id):put('absen',id,{...base(e),status:'libur',potongan:nom('libur',e)})}));
   b.disabled=false;
-  if(hasil.every(Boolean))toast(semua?'Libur semua dibatalkan':'Semua karyawan libur, dipotong '+rp(JENIS.libur.n));
+  if(hasil.every(Boolean))toast(semua?'Libur semua dibatalkan':'Semua karyawan libur, dipotong sesuai gaji');
 }
 function renderLibur(){
   const semua=emps.length&&emps.every(e=>jenis(recOf(e.id,tgl))==='libur'),b=$('liburSemua');
   b.classList.toggle('sel',!!semua);b.setAttribute('aria-pressed',!!semua);
-  b.innerHTML=semua?'SEMUA LIBUR<small>ketuk untuk membatalkan libur semua</small>':'LIBUR SEMUA<small>semua karyawan dipotong Rp 200.000</small>';
+  b.innerHTML=semua?'SEMUA LIBUR<small>ketuk untuk membatalkan libur semua</small>':'LIBUR SEMUA<small>dipotong Rp 200.000 (gaji 6 jt) / Rp 150.000 (gaji 4,5 jt)</small>';
 }
 
 /* ---- tampilan ---- */
