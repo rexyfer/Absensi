@@ -314,7 +314,7 @@ function renderGaji(){
     (emps.length?rows+`<tr class="tot"><td>Total</td><td>${esc(rp(tg))}</td><td>${tp?'<span class="minus">− '+esc(rp(tp))+'</span>':'-'}</td><td><span class="net">${esc(rp(tb))}</span></td></tr>`:'<tr><td colspan="4">Belum ada karyawan.</td></tr>')+'</tbody>';
   const l=Object.values(recs[m]||{}).filter(r=>potOf(r)).sort((a,b)=>a.tanggal<b.tanggal?1:a.tanggal>b.tanggal?-1:a.nama.localeCompare(b.nama));
   $('potList').innerHTML=l.length?l.map(r=>{const j=jenis(r);
-    return `<div class="emp"><div class="hd"><div class="who">${ava(r.nama)}<div><div class="nm">${esc(r.nama)}</div><div class="jb">${esc(fmtTgl(r.tanggal))} · ${j==='masuk'?'Potongan':JENIS[j].t}</div></div></div><span class="minus big">− ${esc(rp(potOf(r)))}</span></div></div>`}).join('')
+    const nmR=(emps.find(x=>x.id===r.empId)||r).nama;return `<div class="emp"><div class="hd"><div class="who">${ava(nmR)}<div><div class="nm">${esc(nmR)}</div><div class="jb">${esc(fmtTgl(r.tanggal))} · ${j==='masuk'?'Potongan':JENIS[j].t}</div></div></div><span class="minus big">− ${esc(rp(potOf(r)))}</span></div></div>`}).join('')
     :'<div class="empty">Belum ada potongan di bulan ini.</div>';
 }
 
@@ -335,7 +335,7 @@ const addG=gajiFields();$('addGaji').append(addG);
 function renderEmps(){
   $('empList').innerHTML=emps.length?emps.map(e=>`<div class="emp"><div class="hd"><div class="who">${ava(e.nama)}<div><div class="nm">${esc(e.nama)}</div>${e.jabatan?`<div class="jb">${esc(e.jabatan)}</div>`:''}
     <div class="jb">${e.gaji?'Gaji pokok '+esc(rp(e.gaji)):'Gaji belum diatur'}</div></div></div></div>
-    <div class="acts"><button class="btn sm" data-a="gj" data-id="${esc(e.id)}">Ubah gaji</button><button class="btn sm red" data-a="rm" data-id="${esc(e.id)}">Hapus</button></div></div>`).join('')
+    <div class="acts"><button class="btn sm" data-a="nm" data-id="${esc(e.id)}">Ubah nama</button><button class="btn sm" data-a="gj" data-id="${esc(e.id)}">Ubah gaji</button><button class="btn sm red" data-a="rm" data-id="${esc(e.id)}">Hapus</button></div></div>`).join('')
     :'<div class="empty">Belum ada karyawan.</div>';
 }
 function ubahGaji(e){
@@ -343,6 +343,19 @@ function ubahGaji(e){
   const w=document.createElement('div');w.style.cssText='display:grid;gap:10px';w.append(f,err);
   modal('Gaji '+e.nama,w,[['Simpan','pri',async()=>{const v=f.read();if(v.err){err.textContent=v.err;return false}
     const {id,...data}=e;const ok=await put('karyawan',id,{...data,...v});if(ok)toast('Gaji '+e.nama+' disimpan');return ok}],['Batal','',null]]);
+}
+function ubahNama(e){
+  const w=document.createElement('div');w.style.cssText='display:grid;gap:10px';
+  w.innerHTML='<label>Nama karyawan<input class="n" maxlength="60" autocomplete="off"></label><label>Jabatan (opsional)<input class="j" maxlength="60" autocomplete="off"></label><p class="er" style="margin:0;color:#d92d3a"></p>';
+  const q=c=>w.querySelector(c);q('.n').value=e.nama||'';q('.j').value=e.jabatan||'';
+  modal('Ubah nama '+e.nama,w,[['Simpan','pri',async()=>{
+    const nama=q('.n').value.trim(),jabatan=q('.j').value.trim();
+    if(!nama){q('.er').textContent='Nama tidak boleh kosong.';return false}
+    if(emps.some(x=>x.id!==e.id&&x.nama.toLowerCase()===nama.toLowerCase())){q('.er').textContent='Nama ini sudah dipakai karyawan lain.';return false}
+    if(!db)for(const r of Object.values(mem.absen))if(r.empId===e.id)r.nama=nama;
+    const {id,...data}=e;const ok=await put('karyawan',id,{...data,nama,jabatan});
+    if(ok)toast(nama===e.nama?'Data '+nama+' disimpan':e.nama+' diganti menjadi '+nama);return ok}],['Batal','',null]]);
+  setTimeout(()=>q('.n').focus(),50);
 }
 function hapusEmp(e){
   const p=document.createElement('p');p.style.margin='0';p.textContent='Hapus '+e.nama+' dari daftar? Riwayat absennya tetap tersimpan.';
@@ -354,7 +367,7 @@ function render(){renderAbsen();renderRekap();renderGaji();renderEmps()}
 const empOf=el=>emps.find(x=>x.id===el.dataset.id);
 document.body.addEventListener('click',ev=>{
   const b=ev.target.closest('button[data-a]');if(!b)return;const e=empOf(b);if(!e)return;
-  ({prai:e=>setJenis(e,'prai'),libur:e=>setJenis(e,'libur'),gj:ubahGaji,rm:hapusEmp})[b.dataset.a]?.(e);
+  ({prai:e=>setJenis(e,'prai'),libur:e=>setJenis(e,'libur'),nm:ubahNama,gj:ubahGaji,rm:hapusEmp})[b.dataset.a]?.(e);
 });
 $('todayList').addEventListener('change',ev=>{
   const t=ev.target,e=empOf(t);if(!e)return;
